@@ -1,4 +1,4 @@
-package com.example.axon.ui
+package com.arium.axon.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -61,9 +61,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.axon.network.UdpClient
-import com.example.axon.network.InputClient
-import com.example.axon.R
+import com.arium.axon.network.UdpClient
+import com.arium.axon.network.InputClient
+import com.arium.axon.R
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.channels.BufferOverflow
@@ -94,7 +94,7 @@ fun TouchpadScreen(
     val context = LocalContext.current
     val serverIp = client.getServerIp()
     val isLocalConnection = serverIp == "127.0.0.1" || serverIp == "localhost"
-    val isBluetooth = client is com.example.axon.network.BluetoothClient
+    val isBluetooth = client is com.arium.axon.network.BluetoothClient
     val useUdp = !isLocalConnection && !isBluetooth && serverIp.isNotEmpty()
     val udpClient = remember(serverIp, useUdp) {
         if (useUdp) UdpClient(serverIp) else null

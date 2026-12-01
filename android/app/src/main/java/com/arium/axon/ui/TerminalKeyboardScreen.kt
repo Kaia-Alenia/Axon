@@ -1,4 +1,4 @@
-package com.example.axon.ui
+package com.arium.axon.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,8 +51,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.axon.network.InputClient
-import com.example.axon.R
+import com.arium.axon.network.InputClient
+import com.arium.axon.R
 private data class SpecialKey(val label: String, val key: String)
 private data class LocalizedSpecialKey(val labelResId: Int, val key: String)
 private val functionKeyRow = listOf(

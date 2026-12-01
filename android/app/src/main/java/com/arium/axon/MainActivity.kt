@@ -1,4 +1,4 @@
-package com.example.axon
+package com.arium.axon
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,15 +14,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import java.util.Locale
-import com.example.axon.network.AppUpdater
-import com.example.axon.network.BluetoothClient
-import com.example.axon.network.InputClient
-import com.example.axon.network.WebSocketClient
-import com.example.axon.theme.AxonTheme
-import com.example.axon.ui.ConnectScreen
-import com.example.axon.ui.MainScreen
-import com.example.axon.ui.QrScannerScreen
-import com.example.axon.ui.StartScreen
+import com.arium.axon.network.AppUpdater
+import com.arium.axon.network.BluetoothClient
+import com.arium.axon.network.InputClient
+import com.arium.axon.network.WebSocketClient
+import com.arium.axon.theme.AxonTheme
+import com.arium.axon.ui.ConnectScreen
+import com.arium.axon.ui.MainScreen
+import com.arium.axon.ui.QrScannerScreen
+import com.arium.axon.ui.StartScreen
 enum class AppScreen {
     Start,
     Connect,

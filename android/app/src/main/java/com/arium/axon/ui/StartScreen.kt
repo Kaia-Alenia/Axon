@@ -1,4 +1,4 @@
-package com.example.axon.ui
+package com.arium.axon.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.LinearEasing
@@ -66,13 +66,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.axon.R
-import com.example.axon.network.ApkDownloadResult
-import com.example.axon.network.AppUpdater
-import com.example.axon.network.DownloadFailure
-import com.example.axon.network.PendingInstall
-import com.example.axon.network.PendingInstallResult
-import com.example.axon.network.UpdateCheckResult
+import com.arium.axon.R
+import com.arium.axon.network.ApkDownloadResult
+import com.arium.axon.network.AppUpdater
+import com.arium.axon.network.DownloadFailure
+import com.arium.axon.network.PendingInstall
+import com.arium.axon.network.PendingInstallResult
+import com.arium.axon.network.UpdateCheckResult
 import java.io.File
 import kotlinx.coroutines.launch
 import kotlin.math.cos

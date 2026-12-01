@@ -1,4 +1,4 @@
-package com.example.axon.ui
+package com.arium.axon.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.util.Size
@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.example.axon.R
+import com.arium.axon.R
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
