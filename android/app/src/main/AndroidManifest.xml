@@ -6,7 +6,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- REQUEST_INSTALL_PACKAGES is debug-only (see
+         src/debug/AndroidManifest.xml): Google Play forbids it for
+         self-updating apps, so release builds must not declare it. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
