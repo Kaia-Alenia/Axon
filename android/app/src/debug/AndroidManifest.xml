@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only manifest overlay: the GitHub/sideloaded build (the debug
+     APK released by CI) keeps the in-app self-updater, so it declares
+     REQUEST_INSTALL_PACKAGES. Release builds (Google Play) must not
+     declare it - Play forbids self-updates - so the permission lives
+     here and not in the main manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+</manifest>

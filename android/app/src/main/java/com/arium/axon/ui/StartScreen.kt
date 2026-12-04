@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.arium.axon.BuildConfig
 import com.arium.axon.R
 import com.arium.axon.network.ApkDownloadResult
 import com.arium.axon.network.AppUpdater
@@ -606,24 +607,29 @@ fun StartScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                TextButton(
-                    onClick = { runManualCheck() },
-                    enabled = updateState !is UpdateUiState.Checking &&
-                        updateState !is UpdateUiState.Downloading
-                ) {
-                    Text(
-                        text = stringResource(
-                            id = if (updateState is UpdateUiState.Checking) {
-                                R.string.update_checking
-                            } else {
-                                R.string.update_check
-                            }
-                        ),
-                        color = BlueAccent,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                // Play builds (Google Play forbids self-updates) have no
+                // updater at all: the manual check button is hidden, and
+                // the automatic check is a no-op (see AppUpdater).
+                if (BuildConfig.SELF_UPDATE_ENABLED) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    TextButton(
+                        onClick = { runManualCheck() },
+                        enabled = updateState !is UpdateUiState.Checking &&
+                            updateState !is UpdateUiState.Downloading
+                    ) {
+                        Text(
+                            text = stringResource(
+                                id = if (updateState is UpdateUiState.Checking) {
+                                    R.string.update_checking
+                                } else {
+                                    R.string.update_check
+                                }
+                            ),
+                            color = BlueAccent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))

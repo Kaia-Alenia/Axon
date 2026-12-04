@@ -11,8 +11,8 @@ android {
         applicationId = "com.arium.axon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.7.7"
+        versionCode = 11
+        versionName = "1.7.8"
     }
 
     // All debug APKs (local builds and CI) are signed with the same
@@ -33,13 +33,24 @@ android {
         }
     }
 
+    // Distribution split (Google Play policy): the GitHub/sideloaded build
+    // is the debug APK (see .github/workflows/build.yml) and keeps the
+    // in-app self-updater; the release bundle goes to Google Play, where
+    // self-updates are forbidden, so the updater is compiled out there.
+    // The REQUEST_INSTALL_PACKAGES permission follows the same split: it
+    // lives only in src/debug/AndroidManifest.xml, not in the main manifest.
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("sharedDebug")
+            // GitHub/sideloaded build: the in-app self-updater stays on.
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
         }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Play build: Google Play forbids self-updates
+            // (REQUEST_INSTALL_PACKAGES), so the in-app updater is off.
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
         }
     }
     compileOptions {
@@ -49,7 +60,7 @@ android {
     buildFeatures {
         compose = true
         aidl = false
-        buildConfig = false
+        buildConfig = true
         shaders = false
     }
 
