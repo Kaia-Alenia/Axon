@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.arium.axon.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -42,6 +43,11 @@ import java.util.concurrent.TimeUnit
  * block startup. The check runs at most once per launch unless forced,
  * so the unauthenticated GitHub API rate limit (60 requests/hour per IP)
  * is never a concern.
+ *
+ * Play builds: [BuildConfig.SELF_UPDATE_ENABLED] is false for release
+ * builds (Google Play forbids self-updates), so [checkForUpdate] and
+ * [downloadApk] are no-ops there and no update is ever offered. The
+ * GitHub/sideloaded (debug) build keeps the full behavior below.
  */
 class AppUpdater(context: Context) {
 
@@ -68,6 +74,8 @@ class AppUpdater(context: Context) {
      *  Pass true for the manual "Check for updates" action.
      */
     suspend fun checkForUpdate(force: Boolean = false): UpdateCheckResult {
+        // Play build: never check, never offer - updates come through Play.
+        if (!BuildConfig.SELF_UPDATE_ENABLED) return UpdateCheckResult.CheckFailed
         lastResult?.let { cached ->
             if (!force) return cached
         }
@@ -222,6 +230,10 @@ class AppUpdater(context: Context) {
         expectedSize: Long = -1,
         onProgress: (Int) -> Unit
     ): ApkDownloadResult = withContext(Dispatchers.IO) {
+        // Play build: never download an APK.
+        if (!BuildConfig.SELF_UPDATE_ENABLED) {
+            return@withContext ApkDownloadResult.Failed(DownloadFailure.NETWORK)
+        }
         val target = downloadedApkFile()
         try {
             if (target.exists()) target.delete()
@@ -324,6 +336,8 @@ class AppUpdater(context: Context) {
      * or a "problem parsing the package" error from the installer.
      */
     fun buildInstallIntent(context: Context, apkFile: File, expectedSize: Long = -1): Intent? {
+        // Play build: never hand an APK to the system installer.
+        if (!BuildConfig.SELF_UPDATE_ENABLED) return null
         if (!verifyDownloadedApk(apkFile, expectedSize)) return null
         return try {
             val uri = FileProvider.getUriForFile(
@@ -414,6 +428,9 @@ class AppUpdater(context: Context) {
      * resume, and after the installer returns.
      */
     fun resolvePendingInstall(): PendingInstallResult {
+        // Play build: a pending install can never exist (nothing was ever
+        // downloaded), so there is no retry to offer.
+        if (!BuildConfig.SELF_UPDATE_ENABLED) return PendingInstallResult.None
         val pending = pendingInstall() ?: return PendingInstallResult.None
         return if (isVersionInstalled(pending.versionName)) {
             deleteDownloadedApk()
