@@ -86,10 +86,28 @@ private val quickMediaActions = listOf(
     MediaAction(R.string.media_next, "Down", true),
     MediaAction(R.string.media_play_pause, "space"),
 )
+// "More" panel (#24): F1-F12 and rarely used keys, kept out of the main
+// rows so the touchpad screen stays clean. Brightness is NOT here: the
+// server protocol has no brightness command to send (see SettingsScreen).
+private val moreFunctionKeys = listOf(
+    "F1", "F2", "F3", "F4", "F5", "F6",
+    "F7", "F8", "F9", "F10", "F11", "F12",
+)
+private val moreSpecialKeys = listOf(
+    "ESC" to "Escape",
+    "TAB" to "Tab",
+    "HOME" to "Home",
+    "END" to "End",
+    "PgUp" to "Prior",
+    "PgDn" to "Next",
+)
 @Composable
 fun TouchpadScreen(
     client: InputClient,
-    onDisconnect: () -> Unit
+    onDisconnect: () -> Unit,
+    onSwitchToKeyboard: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onFullscreenChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val serverIp = client.getServerIp()
@@ -107,7 +125,13 @@ fun TouchpadScreen(
     val lastSendTime = remember { java.util.concurrent.atomic.AtomicLong(0L) }
     val throttleMs = if (isLocalConnection) 12L else 16L
     val lastScrollTime = remember { java.util.concurrent.atomic.AtomicLong(0L) }
-    val scrollThrottleMs = 20L
+    // Issues #19/#20.6: two-finger scroll rework. One scroll step (one
+    // wheel click on the PC) per 6 px of finger travel, paced at most one
+    // step per 10 ms; the leftover pixels carry over to the next step
+    // instead of being dropped, so short swipes scroll a little and long
+    // swipes scroll smoothly instead of jumping in bursts.
+    val scrollThrottleMs = 10L
+    val scrollStepPx = 6f
     val sendMove = { dx: Double, dy: Double ->
         if (!useUdp || udpClient == null) client.sendMove(dx, dy) else udpClient.sendMove(dx, dy)
     }
@@ -135,6 +159,12 @@ fun TouchpadScreen(
     // (whole screen is the touchpad, no other buttons).
     var showScrollStrip by remember { mutableStateOf(true) }
     var fullscreenTouchpad by remember { mutableStateOf(false) }
+    var showMorePanel by remember { mutableStateOf(false) }
+    // Issue #20.2: MainScreen hides the system bars while this is true,
+    // so fullscreen is really fullscreen (immersive mode).
+    LaunchedEffect(fullscreenTouchpad) {
+        onFullscreenChange(fullscreenTouchpad)
+    }
     var textState by remember { mutableStateOf(TextFieldValue("  ", TextRange(2))) }
     val coroutineScope = rememberCoroutineScope()
     var touchPos by remember { mutableStateOf<Offset?>(null) }
@@ -156,45 +186,16 @@ fun TouchpadScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (!fullscreenTouchpad) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(id = R.string.touchpad_title),
-                        color = TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
-                    )
-                    Text(
-                        text = serverIp,
-                        color = BlueAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(RedAccent.copy(alpha = 0.1f))
-                        .border(1.dp, RedAccent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .clickable { onDisconnect() }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.disconnect_action),
-                        color = RedAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+                // Issues #20.3 + #24: shared header — [keyboard] [settings]
+                // [⋮ menu with Disconnect]. No bottom tab bar any more.
+                ControlHeader(
+                    title = stringResource(id = R.string.touchpad_title),
+                    subtitle = serverIp,
+                    switchLabelResId = R.string.switch_to_keyboard,
+                    onSwitchMode = onSwitchToKeyboard,
+                    onOpenSettings = onOpenSettings,
+                    onDisconnect = onDisconnect
+                )
             }
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Box(
@@ -218,15 +219,9 @@ fun TouchpadScreen(
                                 val startTime = System.currentTimeMillis()
                                 var isDrag = false
                                 var totalDist = 0f
-                                var lastZoomDist: Float? = null
                                 var lastTwoFingerCenterY: Float? = null
                                 var twoFingerScrollAcc = 0f
                                 // Issue #9/#11a: two-finger gesture state.
-                                // twoFingerMode is "scroll" or "pinch" once the
-                                // gesture is classified, and stays fixed until
-                                // the fingers lift, so a scroll cannot turn
-                                // into a zoom halfway through.
-                                var twoFingerMode: String? = null
                                 var twoFingerTapCandidate = false
                                 var twoFingerMaxMove = 0f
                                 var twoFingerUsed = false
@@ -268,50 +263,44 @@ fun TouchpadScreen(
                                         val p1 = pressedChanges[0].position
                                         val p2 = pressedChanges[1].position
                                         val currentCenterY = (p1.y + p2.y) / 2f
-                                        val dist = kotlin.math.sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y))
-                                        if (lastZoomDist != null && lastTwoFingerCenterY != null) {
-                                            val deltaDist = dist - lastZoomDist!!
-                                            val deltaY = currentCenterY - lastTwoFingerCenterY!!
-                                            twoFingerMaxMove = max(twoFingerMaxMove, max(abs(deltaY), abs(deltaDist)))
-                                            // Classify the gesture once, with a
-                                            // clear margin, then stick to it
-                                            // (issue #9: pan must scroll, only
-                                            // a real pinch may zoom).
-                                            if (twoFingerMode == null) {
-                                                when {
-                                                    abs(deltaY) > 12f && abs(deltaY) > abs(deltaDist) * 1.2f -> twoFingerMode = "scroll"
-                                                    abs(deltaDist) > 20f && abs(deltaDist) > abs(deltaY) * 1.2f -> twoFingerMode = "pinch"
-                                                }
-                                            }
-                                            when (twoFingerMode) {
-                                                "scroll" -> {
-                                                    twoFingerScrollAcc += deltaY
-                                                    if (abs(twoFingerScrollAcc) > 12f) {
-                                                        val now = System.currentTimeMillis()
-                                                        val last = lastScrollTime.get()
-                                                        if (now - last >= scrollThrottleMs) {
-                                                            if (lastScrollTime.compareAndSet(last, now)) {
-                                                                sendScroll(if (twoFingerScrollAcc > 0) 1.0 else -1.0)
-                                                                twoFingerScrollAcc = 0f
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                "pinch" -> {
-                                                    if (abs(deltaDist) > 18f) {
-                                                        if (deltaDist > 0) {
-                                                            client.sendKeyCombo("ctrl", "+")
-                                                        } else {
-                                                            client.sendKeyCombo("ctrl", "-")
-                                                        }
-                                                        twoFingerScrollAcc = 0f
+                                        val lastCenterY = lastTwoFingerCenterY
+                                        if (lastCenterY != null) {
+                                            val deltaY = currentCenterY - lastCenterY
+                                            twoFingerMaxMove = max(twoFingerMaxMove, abs(deltaY))
+                                            // Issues #19/#20.6: pinch zoom is
+                                            // gone, so there is no gesture
+                                            // classification any more. Any
+                                            // two-finger vertical movement
+                                            // scrolls, from the first pixel:
+                                            // the old code waited for a
+                                            // 12 px classify-then-accumulate
+                                            // gate, which dropped short
+                                            // swipes entirely, and a real
+                                            // pinch could steal a scroll.
+                                            // While two fingers are down the
+                                            // mouse does not move (the
+                                            // one-finger branch below only
+                                            // runs with a single finger), so
+                                            // a second finger sliding scrolls
+                                            // without shaking the cursor.
+                                            twoFingerScrollAcc += deltaY
+                                            if (abs(twoFingerScrollAcc) >= scrollStepPx) {
+                                                val now = System.currentTimeMillis()
+                                                val last = lastScrollTime.get()
+                                                if (now - last >= scrollThrottleMs) {
+                                                    if (lastScrollTime.compareAndSet(last, now)) {
+                                                        val dir = if (twoFingerScrollAcc > 0) 1.0 else -1.0
+                                                        sendScroll(dir)
+                                                        // Keep the leftover
+                                                        // pixels: dropping
+                                                        // them made long
+                                                        // swipes jump.
+                                                        twoFingerScrollAcc -= dir.toFloat() * scrollStepPx
                                                     }
                                                 }
                                             }
                                             lastTwoFingerCenterY = currentCenterY
-                                            lastZoomDist = dist
                                         } else {
-                                            lastZoomDist = dist
                                             lastTwoFingerCenterY = currentCenterY
                                             twoFingerScrollAcc = 0f
                                             twoFingerTapCandidate = true
@@ -319,10 +308,8 @@ fun TouchpadScreen(
                                         }
                                         event.changes.forEach { it.consume() }
                                     } else {
-                                        lastZoomDist = null
                                         lastTwoFingerCenterY = null
                                         twoFingerScrollAcc = 0f
-                                        twoFingerMode = null
                                     }
                                     val change = event.changes.firstOrNull { it.id == dragPointerId && it.pressed }
                                         ?: event.changes.firstOrNull { it.pressed }
@@ -341,7 +328,10 @@ fun TouchpadScreen(
                                                     client.sendMouseDown("left")
                                                 }
                                             }
-                                            val sensitivity = 2.2
+                                            // Issue #24: mouse speed from
+                                            // Settings (axon_prefs) instead
+                                            // of the old fixed 2.2.
+                                            val sensitivity = AxonPrefs.mouseSpeed(context).toDouble()
                                             val prevDx = java.lang.Double.longBitsToDouble(accDx.get())
                                             val prevDy = java.lang.Double.longBitsToDouble(accDy.get())
                                             val newDx = prevDx + dragAmount.x.toDouble() * sensitivity
@@ -463,6 +453,148 @@ fun TouchpadScreen(
             }
             if (!fullscreenTouchpad) {
             Spacer(modifier = Modifier.height(10.dp))
+            // Issue #20.1: click row FIRST, directly under the touchpad —
+            // swiping down off the touchpad lands on the click buttons.
+            // The volume/media row moves to the bottom.
+            Row(modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    client.sendMouseDown("left")
+                                    tryAwaitRelease()
+                                    client.sendMouseUp("left")
+                                }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.left_click),
+                        color = TextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    client.sendMouseDown("right")
+                                    tryAwaitRelease()
+                                    client.sendMouseUp("right")
+                                }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.right_click),
+                        color = TextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                // Dedicated Backspace key (#11c): always sends a real
+                // Backspace event to the PC, so it deletes pre-existing
+                // text instead of only text typed on the phone.
+                // Issue #22: holding it repeats (long-press to delete).
+                Box(
+                    modifier = Modifier
+                        .weight(0.6f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                        .repeatPress(coroutineScope) { client.sendKey("BackSpace") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "⌫",
+                        color = TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            if (showMorePanel) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.04f))
+                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        moreFunctionKeys.forEach { label ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(BlueAccent.copy(alpha = 0.08f))
+                                    .border(1.dp, BlueAccent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                    .clickable { client.sendKey(label) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = BlueAccent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        moreSpecialKeys.forEach { (label, key) ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .border(1.dp, BorderColor, RoundedCornerShape(10.dp))
+                                    .clickable { client.sendKey(key) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = TextSecond,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -534,79 +666,23 @@ fun TouchpadScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth().height(72.dp)) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    client.sendMouseDown("left")
-                                    tryAwaitRelease()
-                                    client.sendMouseUp("left")
-                                }
-                            )
-                        },
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (showMorePanel) BlueAccent.copy(alpha = 0.12f)
+                            else Color.White.copy(alpha = 0.05f)
+                        )
+                        .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
+                        .clickable { showMorePanel = !showMorePanel }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(id = R.string.left_click),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    client.sendMouseDown("right")
-                                    tryAwaitRelease()
-                                    client.sendMouseUp("right")
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.right_click),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                // Dedicated Backspace key (#11c): always sends a real
-                // Backspace event to the PC, so it deletes pre-existing
-                // text instead of only text typed on the phone.
-                Box(
-                    modifier = Modifier
-                        .weight(0.6f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
-                        .clickable { client.sendKey("BackSpace") },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "⌫",
-                        color = TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        text = stringResource(id = R.string.more_action),
+                        color = TextSecond,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

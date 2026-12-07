@@ -36,6 +36,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,20 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.arium.axon.R
-private const val PREFS_NAME = "axon_prefs"
-private const val KEY_LAST_IP = "last_ip"
-private const val KEY_LAST_TOKEN = "last_token"
-private fun saveCredentials(context: Context, ip: String, token: String) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-        .putString(KEY_LAST_IP, ip)
-        .putString(KEY_LAST_TOKEN, token)
-        .apply()
-}
 private fun loadCredentials(context: Context): Pair<String, String> {
-    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     return Pair(
-        prefs.getString(KEY_LAST_IP, "192.168.1.100") ?: "192.168.1.100",
-        prefs.getString(KEY_LAST_TOKEN, "") ?: ""
+        AxonPrefs.lastIp(context) ?: "192.168.1.100",
+        AxonPrefs.lastToken(context) ?: ""
     )
 }
 enum class ConnectionMode {
@@ -98,10 +89,21 @@ fun ConnectScreen(
 ) {
     val context = LocalContext.current
     val (savedIp, savedToken) = remember { loadCredentials(context) }
-    var mode by remember { mutableStateOf(ConnectionMode.WiFi) }
+    // Issue #22: reopen on the last used mode, and pre-fill the last
+    // Bluetooth MAC, so reconnecting is one tap.
+    var mode by remember {
+        mutableStateOf(
+            when (AxonPrefs.lastMode(context)) {
+                AxonPrefs.MODE_USB -> ConnectionMode.USB
+                AxonPrefs.MODE_BLUETOOTH -> ConnectionMode.Bluetooth
+                else -> ConnectionMode.WiFi
+            }
+        )
+    }
     var ipInput by remember { mutableStateOf(savedIp) }
     var tokenInput by remember { mutableStateOf(savedToken) }
-    var btMac by remember { mutableStateOf("") }
+    var btMac by remember { mutableStateOf(AxonPrefs.lastBtMac(context) ?: "") }
+    var autoConnect by remember { mutableStateOf(AxonPrefs.autoConnect(context)) }
     val bluetoothAdapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var bluetoothPermissionGranted by remember {
         mutableStateOf(
@@ -233,6 +235,40 @@ fun ConnectScreen(
                     }
                 }
             }
+            // Issue #22: auto-connect toggle — same setting as in Settings.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_auto_connect),
+                        color = TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_auto_connect_hint),
+                        color = TextSecond,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = autoConnect,
+                    onCheckedChange = {
+                        autoConnect = it
+                        AxonPrefs.setAutoConnect(context, it)
+                    }
+                )
+            }
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -326,7 +362,8 @@ fun ConnectScreen(
                                     val host = if (cleanIp.contains(":")) cleanIp else "$cleanIp:6969"
                                     val tokenParam = if (cleanToken.isNotEmpty()) "?token=$cleanToken" else ""
                                     val targetUrl = "ws://$host/ws$tokenParam"
-                                    saveCredentials(context, cleanIp, cleanToken)
+                                    AxonPrefs.saveWifiCredentials(context, cleanIp, cleanToken)
+                                    AxonPrefs.saveLastMode(context, AxonPrefs.MODE_WIFI)
                                     onConnect(targetUrl)
                                 },
                                 modifier = Modifier
@@ -400,7 +437,10 @@ fun ConnectScreen(
                                 lineHeight = 18.sp
                             )
                             Button(
-                                onClick = { onConnect("ws://127.0.0.1:6969/ws") },
+                                onClick = {
+                                    AxonPrefs.saveLastMode(context, AxonPrefs.MODE_USB)
+                                    onConnect("ws://127.0.0.1:6969/ws")
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp),
@@ -504,7 +544,11 @@ fun ConnectScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clickable { onConnectBluetooth(deviceAddress) }
+                                                    .clickable {
+                                                        AxonPrefs.saveLastBtMac(context, deviceAddress)
+                                                        AxonPrefs.saveLastMode(context, AxonPrefs.MODE_BLUETOOTH)
+                                                        onConnectBluetooth(deviceAddress)
+                                                    }
                                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
@@ -559,7 +603,13 @@ fun ConnectScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Button(
-                                    onClick = { if (btMac.isNotEmpty()) onConnectBluetooth(btMac.trim()) },
+                                    onClick = {
+                                        if (btMac.isNotEmpty()) {
+                                            AxonPrefs.saveLastBtMac(context, btMac.trim())
+                                            AxonPrefs.saveLastMode(context, AxonPrefs.MODE_BLUETOOTH)
+                                            onConnectBluetooth(btMac.trim())
+                                        }
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(52.dp),
