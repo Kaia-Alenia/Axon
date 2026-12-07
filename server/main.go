@@ -31,8 +31,8 @@ import (
 var webFS embed.FS
 
 // version is the server version. Keep in sync with the Android
-// versionName (1.7.7, versionCode 10).
-const version = "1.7.7"
+// versionName (1.7.8, versionCode 11).
+const version = "1.7.8"
 
 const githubLatestReleaseAPI = "https://api.github.com/repos/Kaia-Alenia/Axon/releases/latest"
 
@@ -1478,10 +1478,18 @@ func main() {
 		// Minimized console window (Windows): printing the banner
 		// and the QR code now would write a huge block into a
 		// minimized console, corrupting its buffer and crashing the
-		// server. Show them as soon as the window is restored.
-		go watchConsoleRestore(func() { printStartupBanner(ip, port, udpPort, url, *noLogo) })
+		// server. Show them as soon as the window is restored, then
+		// keep the QR sized to the window on later resizes.
+		go watchConsoleRestore(func() {
+			printStartupBanner(ip, port, udpPort, url, *noLogo)
+			go watchTerminalResize(func() { redrawQRCode(url) })
+		})
 	} else {
 		printStartupBanner(ip, port, udpPort, url, *noLogo)
+		// Issue #23: re-draw the QR code sized to the new window
+		// whenever the console is resized, instead of leaving the
+		// too-big code printed at startup on screen.
+		go watchTerminalResize(func() { redrawQRCode(url) })
 	}
 	go startBluetoothServer()
 	go startUDPServer(udpConn)

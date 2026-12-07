@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/skip2/go-qrcode"
 )
@@ -16,7 +17,7 @@ import (
 // printed here at all — the caller re-prints the banner and QR once
 // the window is restored (see watchConsoleRestore). On a maximized or
 // normal window the code is rendered to fit the measured terminal
-// width instead of always at full size.
+// width AND height instead of always at full size.
 func printTerminalQRCode(url string) {
 	if isConsoleMinimized() {
 		return
@@ -24,24 +25,73 @@ func printTerminalQRCode(url string) {
 	fmt.Print(renderQRCode(url))
 }
 
+// redrawQRCode re-prints just the QR code (not the whole startup
+// banner) after the console window is resized, so the code on screen
+// always matches the new window size. The old code stays scrolled
+// above in the console history; the screen is never cleared, so
+// server log lines are not erased. See watchTerminalResize.
+func redrawQRCode(url string) {
+	if isConsoleMinimized() {
+		return
+	}
+	fmt.Println()
+	fmt.Println(colorizeRainbow("    [QR] Console resized — QR code redrawn for the new window size:", 0.5))
+	fmt.Println()
+	printTerminalQRCode(url)
+	fmt.Printf("\n")
+	fmt.Println(colorizeRainbow(fmt.Sprintf("    Or enter: %s", url), 0.5))
+	fmt.Println()
+}
+
+// watchTerminalResize calls redraw every time the console window
+// changes size. It polls terminalSize() every 500 ms, the same way
+// watchConsoleRestore polls the minimized state: no console-input
+// reader and no signal handler, so it works the same on Windows and
+// Unix and never touches stdin (the server passes stdin through to
+// helper processes, so a ReadConsoleInput loop here could steal
+// their input). While the window is minimized redraws are skipped —
+// the banner is printed once on restore instead.
+func watchTerminalResize(redraw func()) {
+	width, height := terminalSize()
+	for {
+		time.Sleep(500 * time.Millisecond)
+		w, h := terminalSize()
+		if w == width && h == height {
+			continue
+		}
+		width, height = w, h
+		if isConsoleMinimized() {
+			continue
+		}
+		redraw()
+	}
+}
+
 // renderQRCode renders url as a plain black-on-white QR code sized to
-// the current terminal width. It never contains ANSI colour codes: a
-// QR code must be high contrast to scan reliably.
+// the current terminal width and height. It never contains ANSI colour
+// codes: a QR code must be high contrast to scan reliably.
 func renderQRCode(url string) string {
-	return renderQRCodeSized(url, terminalWidth())
+	width, height := terminalSize()
+	return renderQRCodeSized(url, width, height)
 }
 
 // renderQRCodeSized renders url as a plain black-on-white QR code
-// that fits in width terminal columns.
+// that fits in width terminal columns and height terminal rows.
 //
 // Full-block rendering (each module two characters wide, "██", so the
 // code stays square) is used whenever it fits — it is the easiest to
-// scan. On a narrower window it falls back to half-block rendering
-// (each cell holds two stacked modules: "▀" top only, "▄" bottom
-// only, "█" both), which is half as wide and half as tall and still
-// scans. On a terminal too narrow for even that, it prints the URL as
-// text instead of an overflowing, unscannable block.
-func renderQRCodeSized(url string, width int) string {
+// scan. On a narrower or shorter window it falls back to half-block
+// rendering (each cell holds two stacked modules: "▀" top only, "▄"
+// bottom only, "█" both), which is half as wide and half as tall and
+// still scans.
+//
+// The height matters as much as the width: a default Windows console
+// is wide (120 columns) but short (30 rows), and the full-block code
+// for a connection URL is about 49 rows tall, so sizing by width
+// alone still overflowed the window (issue #23). On a terminal too
+// small for even the half-block code, it prints the URL as text
+// instead of an overflowing, unscannable block.
+func renderQRCodeSized(url string, width, height int) string {
 	qrCode, err := qrcode.New(url, qrcode.Medium)
 	if err != nil {
 		return fmt.Sprintf("Error generating QR code in console: %v\n", err)
@@ -51,15 +101,22 @@ func renderQRCodeSized(url string, width int) string {
 	if width <= 0 {
 		width = 80
 	}
+	if height <= 0 {
+		height = 24
+	}
 	const quietZone = 4
-	if fullWidth := (size + 2*quietZone) * 2; fullWidth <= width {
+	fullWidth := (size + 2*quietZone) * 2
+	fullHeight := size + 2*quietZone
+	if fullWidth <= width && fullHeight <= height {
 		return renderFullBlock(bitmap, quietZone)
 	}
 	const halfQuiet = 2
-	if halfWidth := size + 2*halfQuiet; halfWidth <= width {
+	halfWidth := size + 2*halfQuiet
+	halfHeight := (size + 2*halfQuiet + 1) / 2
+	if halfWidth <= width && halfHeight <= height {
 		return renderHalfBlock(bitmap, halfQuiet)
 	}
-	return fmt.Sprintf("QR code does not fit this terminal (width %d columns).\nEnter the address manually: %s\n", width, url)
+	return fmt.Sprintf("QR code does not fit this terminal (%d columns x %d rows).\nEnter the address manually: %s\n", width, height, url)
 }
 
 // renderFullBlock renders bitmap with one module per two characters
