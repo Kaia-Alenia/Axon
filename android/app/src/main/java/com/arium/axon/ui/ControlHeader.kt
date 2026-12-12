@@ -47,8 +47,12 @@ fun ControlHeader(
     switchLabelResId: Int,
     onSwitchMode: () -> Unit,
     onOpenSettings: () -> Unit,
-    onDisconnect: () -> Unit
+    onDisconnect: () -> Unit,
+    darkMode: Boolean
 ) {
+    // Issue #20: dark mode. Light is the default; dark keeps the
+    // original navy look. TextPrimary below is the dark palette.
+    val textPrimary = if (darkMode) TextPrimary else Color(0xFF0F172A)
     var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -59,7 +63,7 @@ fun ControlHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = TextPrimary,
+                color = textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.3).sp
@@ -74,12 +78,12 @@ fun ControlHeader(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        HeaderButton(label = stringResource(id = switchLabelResId), onClick = onSwitchMode)
+        HeaderButton(label = stringResource(id = switchLabelResId), onClick = onSwitchMode, darkMode = darkMode)
         Spacer(modifier = Modifier.width(8.dp))
-        HeaderButton(label = "⚙", onClick = onOpenSettings)
+        HeaderButton(label = "⚙", onClick = onOpenSettings, darkMode = darkMode)
         Spacer(modifier = Modifier.width(8.dp))
         Box {
-            HeaderButton(label = "⋮", onClick = { menuExpanded = true })
+            HeaderButton(label = "⋮", onClick = { menuExpanded = true }, darkMode = darkMode)
             DropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
@@ -102,11 +106,17 @@ fun ControlHeader(
 }
 
 @Composable
-private fun HeaderButton(label: String, onClick: () -> Unit) {
+private fun HeaderButton(label: String, onClick: () -> Unit, darkMode: Boolean) {
+    // Issue #20: dark mode — same palette as ControlHeader above.
+    val textPrimary = if (darkMode) TextPrimary else Color(0xFF0F172A)
+    val cardBg: (Float) -> Color = { alpha ->
+        if (darkMode) Color.White.copy(alpha = alpha)
+        else Color.Black.copy(alpha = alpha)
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(cardBg(0.05f))
             .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -114,7 +124,7 @@ private fun HeaderButton(label: String, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            color = TextPrimary,
+            color = textPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
