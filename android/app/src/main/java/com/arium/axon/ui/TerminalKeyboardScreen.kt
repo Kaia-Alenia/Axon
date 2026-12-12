@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,8 +50,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arium.axon.network.InputClient
@@ -102,7 +108,8 @@ fun TerminalKeyboardScreen(
     client: InputClient,
     onDisconnect: () -> Unit,
     onSwitchToMouse: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    darkMode: Boolean
 ) {
     val context = LocalContext.current
     val pressScope = rememberCoroutineScope()
@@ -117,7 +124,27 @@ fun TerminalKeyboardScreen(
     var ctrlActive by remember { mutableStateOf(false) }
     var altActive by remember { mutableStateOf(false) }
     val historyListState = rememberLazyListState()
-    var textState by remember { mutableStateOf("") }
+    // Issue #20: the field value is a TextFieldValue (not a plain
+    // String) so onValueChange can see the IME composition. While a
+    // CJK IME is composing, textState holds the composing text but
+    // committedText stays at the last committed draft, so the diff
+    // below never mistakes half-typed pinyin for typed text.
+    var textState by remember { mutableStateOf(TextFieldValue("")) }
+    var committedText by remember { mutableStateOf("") }
+    // Issue #20: dark mode. Light is the default; dark keeps the
+    // original navy look. The file-private BgGradStart/BgGradEnd/
+    // TextSecond vals below are the dark palette; the locals resolve
+    // to the active one.
+    val bgStart = if (darkMode) BgGradStart else Color(0xFFFFFFFF)
+    val bgEnd = if (darkMode) BgGradEnd else Color(0xFFF1F5F9)
+    val textSecond = if (darkMode) TextSecond else Color(0xFF475569)
+    // Emerald reads on dark; a darker emerald is needed on light.
+    val greenAccent = if (darkMode) GreenAccent else Color(0xFF047857)
+    // Card backgrounds: faint white on dark, faint black on light.
+    val cardBg: (Float) -> Color = { alpha ->
+        if (darkMode) Color.White.copy(alpha = alpha)
+        else Color.Black.copy(alpha = alpha)
+    }
     fun sendKey(key: String) {
         val logKey = when (key) {
             "__mod_ctrl" -> if (!ctrlActive) "[CTRL ON]" else "[CTRL OFF]"
@@ -139,17 +166,33 @@ fun TerminalKeyboardScreen(
     }
     BasicTextField(
         value = textState,
-        onValueChange = { newText ->
+        onValueChange = { newValue ->
+            // Issue #20: while a CJK IME is composing (pinyin ->
+            // character), only update the local display; nothing is
+            // sent to the PC until the character is committed, so
+            // half-typed pinyin never leaks to the PC. The diff
+            // baseline is the last committed text, not the composing
+            // display text.
+            if (newValue.composition != null) {
+                textState = newValue
+                return@BasicTextField
+            }
+            val newText = newValue.text
+            val oldText = committedText
+            fun setDraft(text: String) {
+                committedText = text
+                textState = TextFieldValue(text, TextRange(text.length))
+            }
             if (sendMode == AxonPrefs.SEND_ON_ENTER) {
                 // Compose mode (#20.5): typing only fills the local
                 // draft; nothing goes to the PC until Enter sends it all
                 // and clears the draft.
                 when {
                     newText.endsWith("\n") -> {
-                        val added = if (newText.length > textState.length + 1) {
-                            newText.substring(textState.length, newText.length - 1)
+                        val added = if (newText.length > oldText.length + 1) {
+                            newText.substring(oldText.length, newText.length - 1)
                         } else ""
-                        val pending = textState + added
+                        val pending = oldText + added
                         if (pending.isNotEmpty()) {
                             if (pending.length == 1 && (ctrlActive || altActive)) {
                                 sendKey(pending)
@@ -157,55 +200,63 @@ fun TerminalKeyboardScreen(
                                 client.sendType(pending)
                                 history.add(pending)
                             }
-                        } else if (textState.isNotEmpty()) {
-                            history.add(textState)
+                        } else if (oldText.isNotEmpty()) {
+                            history.add(oldText)
                         }
                         sendKey("Return")
-                        textState = ""
+                        setDraft("")
                     }
-                    newText.length > textState.length -> {
-                        val addedText = newText.substring(textState.length)
+                    newText.length > oldText.length -> {
+                        val addedText = newText.substring(oldText.length)
                         if (addedText.length == 1 && (ctrlActive || altActive)) {
                             // Ctrl/Alt shortcut, not draft text: send it
                             // now and keep the draft unchanged.
                             sendKey(addedText)
+                            textState = TextFieldValue(oldText, TextRange(oldText.length))
                         } else {
-                            textState = newText
+                            setDraft(newText)
                         }
                     }
                     else -> {
                         // Shorter text: the phone delete key edits the
                         // local draft, it does not touch the PC yet.
-                        textState = newText
+                        setDraft(newText)
                     }
                 }
             } else if (newText.endsWith("\n")) {
-                val added = if (newText.length > textState.length + 1) {
-                    newText.substring(textState.length, newText.length - 1)
+                val added = if (newText.length > oldText.length + 1) {
+                    newText.substring(oldText.length, newText.length - 1)
                 } else ""
                 if (added.isNotEmpty()) {
                     if (added.length == 1 && (ctrlActive || altActive)) {
                         sendKey(added)
                     } else {
                         client.sendType(added)
-                        history.add(textState + added)
+                        history.add(oldText + added)
                     }
-                } else if (textState.isNotEmpty()) {
-                    history.add(textState)
+                } else if (oldText.isNotEmpty()) {
+                    history.add(oldText)
                 }
                 sendKey("Return")
-                textState = ""
-            } else if (newText.length > textState.length) {
-                val addedText = newText.substring(textState.length)
+                setDraft("")
+            } else if (newText.length > oldText.length) {
+                val addedText = newText.substring(oldText.length)
                 if (addedText.length == 1 && (ctrlActive || altActive)) {
                     sendKey(addedText)
+                    textState = TextFieldValue(oldText, TextRange(oldText.length))
                 } else {
                     client.sendType(addedText)
-                    textState = newText
+                    setDraft(newText)
                 }
-            } else if (newText.length < textState.length) {
+            } else if (newText.length < oldText.length) {
                 sendKey("BackSpace")
-                textState = newText
+                setDraft(newText)
+            } else {
+                // Same length but different text (e.g. a long-press
+                // alternate character): not a plain insert or delete,
+                // so leave the PC alone and restore the field to the
+                // last committed text.
+                textState = TextFieldValue(oldText, TextRange(oldText.length))
             }
         },
         modifier = Modifier
@@ -219,7 +270,7 @@ fun TerminalKeyboardScreen(
             // so the event is left to the IME (onValueChange above).
             .onKeyEvent { event ->
                 if (event.key == Key.Backspace && event.type == KeyEventType.KeyDown) {
-                    if (sendMode == AxonPrefs.SEND_ON_ENTER && textState.isNotEmpty()) {
+                    if (sendMode == AxonPrefs.SEND_ON_ENTER && textState.text.isNotEmpty()) {
                         false
                     } else {
                         sendKey("BackSpace")
@@ -232,7 +283,13 @@ fun TerminalKeyboardScreen(
         keyboardOptions = KeyboardOptions(
             imeAction = ImeAction.Default,
             autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Password
+            // Issue #20: Password forced CJK IMEs to switch to English
+            // (a password field cannot take Chinese input), so the
+            // keyboard kept flipping the user out of Chinese and he had
+            // to switch it back by hand. Plain text keeps the user's
+            // current input language/subtype; the composition guard in
+            // onValueChange above keeps half-typed pinyin off the PC.
+            keyboardType = KeyboardType.Text
         )
     )
     LaunchedEffect(Unit) {
@@ -246,9 +303,15 @@ fun TerminalKeyboardScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(BgGradStart, BgGradEnd)
+                    colors = listOf(bgStart, bgEnd)
                 )
             )
+            // Issue #20: with edge-to-edge enabled the content used to
+            // draw under the status bar, so the header (and the
+            // mouse-switch button in it) sat half-covered and could
+            // not be tapped. Same fix as TouchpadScreen.
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(12.dp)
     ) {
         // Issues #20.3 + #24: shared header — [mouse] [settings]
@@ -259,14 +322,15 @@ fun TerminalKeyboardScreen(
             switchLabelResId = R.string.switch_to_mouse,
             onSwitchMode = onSwitchToMouse,
             onOpenSettings = onOpenSettings,
-            onDisconnect = onDisconnect
+            onDisconnect = onDisconnect,
+            darkMode = darkMode
         )
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.04f))
+                .background(cardBg(0.04f))
                 .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
                 .clickable {
                     focusManager.clearFocus()
@@ -279,7 +343,7 @@ fun TerminalKeyboardScreen(
                 item {
                     Text(
                         stringResource(id = R.string.terminal_bridge_msg, client.getServerIp()),
-                        color = TextSecond.copy(alpha = 0.5f),
+                        color = textSecond.copy(alpha = 0.5f),
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         lineHeight = 16.sp
@@ -288,7 +352,7 @@ fun TerminalKeyboardScreen(
                 items(history) { log ->
                     Text(
                         text = log,
-                        color = if (log.startsWith("key:") || log.startsWith("[")) TextSecond else GreenAccent,
+                        color = if (log.startsWith("key:") || log.startsWith("[")) textSecond else greenAccent,
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
                         lineHeight = 18.sp
@@ -297,7 +361,7 @@ fun TerminalKeyboardScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("axon:~$ ", color = BlueAccent, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                        Text(textState, color = GreenAccent, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        Text(textState.text, color = greenAccent, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                         Text("█", color = BlueAccent.copy(alpha = 0.7f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
@@ -348,7 +412,7 @@ fun TerminalKeyboardScreen(
                             if (isModActive) {
                                 Brush.horizontalGradient(colors = listOf(BlueAccent, VioletAccent))
                             } else {
-                                Brush.horizontalGradient(colors = listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.05f)))
+                                Brush.horizontalGradient(colors = listOf(cardBg(0.05f), cardBg(0.05f)))
                             }
                         )
                         .border(1.dp, if (isModActive) Color.Transparent else BorderColor, RoundedCornerShape(10.dp))
@@ -362,7 +426,7 @@ fun TerminalKeyboardScreen(
                 ) {
                     Text(
                         sk.label,
-                        color = if (isModActive) Color.White else TextSecond,
+                        color = if (isModActive) Color.White else textSecond,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
@@ -404,14 +468,14 @@ fun TerminalKeyboardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.04f))
+                .background(cardBg(0.04f))
                 .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
                 .padding(12.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 stringResource(id = R.string.tap_to_activate),
-                color = TextSecond,
+                color = textSecond,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace
             )
