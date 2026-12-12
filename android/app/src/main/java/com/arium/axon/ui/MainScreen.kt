@@ -21,7 +21,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.arium.axon.network.InputClient
 enum class ControlMode { Mouse, Keyboard }
 @Composable
-fun MainScreen(client: InputClient, onDisconnect: () -> Unit) {
+fun MainScreen(
+    client: InputClient,
+    onDisconnect: () -> Unit,
+    darkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
+) {
     // Issue #20.3: no bottom tab bar any more. Mouse is the default
     // screen; switching to the keyboard is a button in the header
     // (next to settings / disconnect), not a tab.
@@ -54,7 +59,11 @@ fun MainScreen(client: InputClient, onDisconnect: () -> Unit) {
     }
     Box(modifier = Modifier.fillMaxSize()) {
         when {
-            showSettings -> SettingsScreen(onBack = { showSettings = false })
+            showSettings -> SettingsScreen(
+                onBack = { showSettings = false },
+                darkMode = darkMode,
+                onDarkModeChange = onDarkModeChange
+            )
             else -> AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
@@ -69,13 +78,15 @@ fun MainScreen(client: InputClient, onDisconnect: () -> Unit) {
                         onDisconnect = onDisconnect,
                         onSwitchToKeyboard = { mode = ControlMode.Keyboard },
                         onOpenSettings = { showSettings = true },
-                        onFullscreenChange = { fullscreen = it }
+                        onFullscreenChange = { fullscreen = it },
+                        darkMode = darkMode
                     )
                     ControlMode.Keyboard -> TerminalKeyboardScreen(
                         client = client,
                         onDisconnect = onDisconnect,
                         onSwitchToMouse = { mode = ControlMode.Mouse },
-                        onOpenSettings = { showSettings = true }
+                        onOpenSettings = { showSettings = true },
+                        darkMode = darkMode
                     )
                 }
             }
