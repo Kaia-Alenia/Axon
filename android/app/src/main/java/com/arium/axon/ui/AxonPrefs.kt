@@ -1,1 +1,101 @@
-cGFja2FnZSBjb20uYXJpdW0uYXhvbi51aQoKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZXh0CgovKioKICogQWxsIEF4b24gc2V0dGluZ3MgbGl2ZSBpbiBvbmUgU2hhcmVkUHJlZmVyZW5jZXMgZmlsZSAoImF4b25fcHJlZnMiKS4KICogTmV3IHNldHRpbmdzIGZyb20gaXNzdWVzICMyMi8jMjQgZ28gaGVyZSBzbyBldmVyeSBzY3JlZW4gcmVhZHMgdGhlCiAqIHNhbWUga2V5czogbW91c2Ugc3BlZWQsIGF1dG8tY29ubmVjdCAoKyBsYXN0IGNvbm5lY3Rpb24pLCBhbmQgdGhlCiAqIHRlcm1pbmFsIGtleWJvYXJkIHNlbmQgbW9kZS4KICovCm9iamVjdCBBeG9uUHJlZnMgewogICAgY29uc3QgdmFsIFBSRUZTX05BTUUgPSAiYXhvbl9wcmVmcyIKCiAgICBjb25zdCB2YWwgS0VZX01PVVNFX1NQRUVEID0gIm1vdXNlX3NwZWVkIgogICAgY29uc3QgdmFsIEtFWV9BVVRPX0NPTk5FQ1QgPSAiYXV0b19jb25uZWN0IgogICAgY29uc3QgdmFsIEtFWV9MQVNUX01PREUgPSAibGFzdF9tb2RlIgogICAgY29uc3QgdmFsIEtFWV9MQVNUX0JUX01BQyA9ICJsYXN0X2J0X21hYyIKICAgIGNvbnN0IHZhbCBLRVlfS0VZQk9BUkRfU0VORF9NT0RFID0gImtleWJvYXJkX3NlbmRfbW9kZSIKICAgIGNvbnN0IHZhbCBLRVlfTEFTVF9JUCA9ICJsYXN0X2lwIgogICAgY29uc3QgdmFsIEtFWV9MQVNUX1RPS0VOID0gImxhc3RfdG9rZW4iCiAgICBjb25zdCB2YWwgS0VZX0RBUktfTU9ERSA9ICJkYXJrX21vZGUiCgogICAgY29uc3QgdmFsIE1PREVfV0lGSSA9ICJ3aWZpIgogICAgY29uc3QgdmFsIE1PREVfVVNCID0gInVzYiIKICAgIGNvbnN0IHZhbCBNT0RFX0JMVUVUT09USCA9ICJibHVldG9vdGgiCgogICAgY29uc3QgdmFsIFNFTkRfSU1NRURJQVRFID0gImltbWVkaWF0ZSIKICAgIGNvbnN0IHZhbCBTRU5EX09OX0VOVEVSID0gIm9uX2VudGVyIgoKICAgIC8qKiBEZWZhdWx0IG1vdXNlIHNwZWVkOiB0aGUgb2xkIGhhcmQtY29kZWQgMi4yIGluIFRvdWNocGFkU2NyZWVuLiAqLwogICAgY29uc3QgdmFsIERFRkFVTFRfTU9VU0VfU1BFRUQgPSAyLjJmCiAgICBjb25zdCB2YWwgTUlOX01PVVNFX1NQRUVEID0gMC41ZgogICAgY29uc3QgdmFsIE1BWF9NT1VTRV9TUEVFRCA9IDQuMGYKCiAgICBmdW4gcHJlZnMoY29udGV4dDogQ29udGV4dCkgPQogICAgICAgIGNvbnRleHQuZ2V0U2hhcmVkUHJlZmVyZW5jZXMoUFJFRlNfTkFNRSwgQ29udGV4dC5NT0RFX1BSSVZBVEUpCgogICAgZnVuIG1vdXNlU3BlZWQoY29udGV4dDogQ29udGV4dCk6IEZsb2F0ID0KICAgICAgICBwcmVmcyhjb250ZXh0KS5nZXRGbG9hdChLRVlfTU9VU0VfU1BFRUQsIERFRkFVTFRfTU9VU0VfU1BFRUQpCiAgICAgICAgICAgIC5jb2VyY2VJbihNSU5fTU9VU0VfU1BFRUQsIE1BWF9NT1VTRV9TUEVFRCkKCiAgICBmdW4gc2V0TW91c2VTcGVlZChjb250ZXh0OiBDb250ZXh0LCB2YWx1ZTogRmxvYXQpIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkKICAgICAgICAgICAgLnB1dEZsb2F0KEtFWV9NT1VTRV9TUEVFRCwgdmFsdWUuY29lcmNlSW4oTUlOX01PVVNFX1NQRUVELCBNQVhfTU9VU0VfU1BFRUQpKQogICAgICAgICAgICAuYXBwbHkoKQogICAgfQoKICAgIGZ1biBhdXRvQ29ubmVjdChjb250ZXh0OiBDb250ZXh0KTogQm9vbGVhbiA9CiAgICAgICAgcHJlZnMoY29udGV4dCkuZ2V0Qm9vbGVhbihLRVlfQVVUT19DT05ORUNULCBmYWxzZSkKCiAgICBmdW4gc2V0QXV0b0Nvbm5lY3QoY29udGV4dDogQ29udGV4dCwgdmFsdWU6IEJvb2xlYW4pIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkucHV0Qm9vbGVhbihLRVlfQVVUT19DT05ORUNULCB2YWx1ZSkuYXBwbHkoKQogICAgfQoKICAgIC8qKgogICAgICogRGFyayBtb2RlIChpc3N1ZSAjMjApOiBvZmYgYnkgZGVmYXVsdCwgc28gdGhlIGFwcCBzdGF5cyBsaWdodAogICAgICogdW5sZXNzIHRoZSB1c2VyIHR1cm5zIGl0IG9uIGluIFNldHRpbmdzLiBUaGUgdG91Y2hwYWQsIHRlcm1pbmFsCiAgICAgKiBhbmQgc2V0dGluZ3Mgc2NyZWVucyBrZWVwIHRoZWlyIGRhcmsgbmF2eSBsb29rIHdoZW4gaXQgaXMgb24uCiAgICAgKi8KICAgIGZ1biBkYXJrTW9kZShjb250ZXh0OiBDb250ZXh0KTogQm9vbGVhbiA9CiAgICAgICAgcHJlZnMoY29udGV4dCkuZ2V0Qm9vbGVhbihLRVlfREFSS19NT0RFLCBmYWxzZSkKCiAgICBmdW4gc2V0RGFya01vZGUoY29udGV4dDogQ29udGV4dCwgdmFsdWU6IEJvb2xlYW4pIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkucHV0Qm9vbGVhbihLRVlfREFSS19NT0RFLCB2YWx1ZSkuYXBwbHkoKQogICAgfQoKICAgIGZ1biBsYXN0TW9kZShjb250ZXh0OiBDb250ZXh0KTogU3RyaW5nPyA9CiAgICAgICAgcHJlZnMoY29udGV4dCkuZ2V0U3RyaW5nKEtFWV9MQVNUX01PREUsIG51bGwpCgogICAgZnVuIHNhdmVMYXN0TW9kZShjb250ZXh0OiBDb250ZXh0LCBtb2RlOiBTdHJpbmcpIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkucHV0U3RyaW5nKEtFWV9MQVNUX01PREUsIG1vZGUpLmFwcGx5KCkKICAgIH0KCiAgICBmdW4gbGFzdEJ0TWFjKGNvbnRleHQ6IENvbnRleHQpOiBTdHJpbmc/ID0KICAgICAgICBwcmVmcyhjb250ZXh0KS5nZXRTdHJpbmcoS0VZX0xBU1RfQlRfTUFDLCBudWxsKQoKICAgIGZ1biBzYXZlTGFzdEJ0TWFjKGNvbnRleHQ6IENvbnRleHQsIG1hYzogU3RyaW5nKSB7CiAgICAgICAgcHJlZnMoY29udGV4dCkuZWRpdCgpLnB1dFN0cmluZyhLRVlfTEFTVF9CVF9NQUMsIG1hYykuYXBwbHkoKQogICAgfQoKICAgIGZ1biBrZXlib2FyZFNlbmRNb2RlKGNvbnRleHQ6IENvbnRleHQpOiBTdHJpbmcgPQogICAgICAgIHByZWZzKGNvbnRleHQpLmdldFN0cmluZyhLRVlfS0VZQk9BUkRfU0VORF9NT0RFLCBTRU5EX0lNTUVESUFURSkKICAgICAgICAgICAgPzogU0VORF9JTU1FRElBVEUKCiAgICBmdW4gc2V0S2V5Ym9hcmRTZW5kTW9kZShjb250ZXh0OiBDb250ZXh0LCBtb2RlOiBTdHJpbmcpIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkucHV0U3RyaW5nKEtFWV9LRVlCT0FSRF9TRU5EX01PREUsIG1vZGUpLmFwcGx5KCkKICAgIH0KCiAgICBmdW4gbGFzdElwKGNvbnRleHQ6IENvbnRleHQpOiBTdHJpbmc/ID0KICAgICAgICBwcmVmcyhjb250ZXh0KS5nZXRTdHJpbmcoS0VZX0xBU1RfSVAsIG51bGwpCgogICAgZnVuIGxhc3RUb2tlbihjb250ZXh0OiBDb250ZXh0KTogU3RyaW5nPyA9CiAgICAgICAgcHJlZnMoY29udGV4dCkuZ2V0U3RyaW5nKEtFWV9MQVNUX1RPS0VOLCBudWxsKQoKICAgIGZ1biBzYXZlV2lmaUNyZWRlbnRpYWxzKGNvbnRleHQ6IENvbnRleHQsIGlwOiBTdHJpbmcsIHRva2VuOiBTdHJpbmcpIHsKICAgICAgICBwcmVmcyhjb250ZXh0KS5lZGl0KCkKICAgICAgICAgICAgLnB1dFN0cmluZyhLRVlfTEFTVF9JUCwgaXApCiAgICAgICAgICAgIC5wdXRTdHJpbmcoS0VZX0xBU1RfVE9LRU4sIHRva2VuKQogICAgICAgICAgICAuYXBwbHkoKQogICAgfQp9Cg==
+package com.arium.axon.ui
+
+import android.content.Context
+
+/**
+ * All Axon settings live in one SharedPreferences file ("axon_prefs").
+ * New settings from issues #22/#24 go here so every screen reads the
+ * same keys: mouse speed, auto-connect (+ last connection), and the
+ * terminal keyboard send mode.
+ */
+object AxonPrefs {
+    const val PREFS_NAME = "axon_prefs"
+
+    const val KEY_MOUSE_SPEED = "mouse_speed"
+    const val KEY_AUTO_CONNECT = "auto_connect"
+    const val KEY_LAST_MODE = "last_mode"
+    const val KEY_LAST_BT_MAC = "last_bt_mac"
+    const val KEY_KEYBOARD_SEND_MODE = "keyboard_send_mode"
+    const val KEY_LAST_IP = "last_ip"
+    const val KEY_LAST_TOKEN = "last_token"
+    const val KEY_DARK_MODE = "dark_mode"
+
+    const val MODE_WIFI = "wifi"
+    const val MODE_USB = "usb"
+    const val MODE_BLUETOOTH = "bluetooth"
+
+    const val SEND_IMMEDIATE = "immediate"
+    const val SEND_ON_ENTER = "on_enter"
+
+    /** Default mouse speed: the old hard-coded 2.2 in TouchpadScreen. */
+    const val DEFAULT_MOUSE_SPEED = 2.2f
+    const val MIN_MOUSE_SPEED = 0.5f
+    const val MAX_MOUSE_SPEED = 4.0f
+
+    fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun mouseSpeed(context: Context): Float =
+        prefs(context).getFloat(KEY_MOUSE_SPEED, DEFAULT_MOUSE_SPEED)
+            .coerceIn(MIN_MOUSE_SPEED, MAX_MOUSE_SPEED)
+
+    fun setMouseSpeed(context: Context, value: Float) {
+        prefs(context).edit()
+            .putFloat(KEY_MOUSE_SPEED, value.coerceIn(MIN_MOUSE_SPEED, MAX_MOUSE_SPEED))
+            .apply()
+    }
+
+    fun autoConnect(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_CONNECT, false)
+
+    fun setAutoConnect(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_CONNECT, value).apply()
+    }
+
+    /**
+     * Dark mode (issue #20): off by default, so the app stays light
+     * unless the user turns it on in Settings. The touchpad, terminal
+     * and settings screens keep their dark navy look when it is on.
+     */
+    fun darkMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DARK_MODE, false)
+
+    fun setDarkMode(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DARK_MODE, value).apply()
+    }
+
+    fun lastMode(context: Context): String? =
+        prefs(context).getString(KEY_LAST_MODE, null)
+
+    fun saveLastMode(context: Context, mode: String) {
+        prefs(context).edit().putString(KEY_LAST_MODE, mode).apply()
+    }
+
+    fun lastBtMac(context: Context): String? =
+        prefs(context).getString(KEY_LAST_BT_MAC, null)
+
+    fun saveLastBtMac(context: Context, mac: String) {
+        prefs(context).edit().putString(KEY_LAST_BT_MAC, mac).apply()
+    }
+
+    fun keyboardSendMode(context: Context): String =
+        prefs(context).getString(KEY_KEYBOARD_SEND_MODE, SEND_IMMEDIATE)
+            ?: SEND_IMMEDIATE
+
+    fun setKeyboardSendMode(context: Context, mode: String) {
+        prefs(context).edit().putString(KEY_KEYBOARD_SEND_MODE, mode).apply()
+    }
+
+    fun lastIp(context: Context): String? =
+        prefs(context).getString(KEY_LAST_IP, null)
+
+    fun lastToken(context: Context): String? =
+        prefs(context).getString(KEY_LAST_TOKEN, null)
+
+    fun saveWifiCredentials(context: Context, ip: String, token: String) {
+        prefs(context).edit()
+            .putString(KEY_LAST_IP, ip)
+            .putString(KEY_LAST_TOKEN, token)
+            .apply()
+    }
+}
