@@ -1,66 +1,70 @@
 package com.arium.axon.ui
+import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.arium.axon.network.InputClient
-import com.arium.axon.R
-private val BgGradStart  = Color(0xFF0F172A)
-private val BgGradEnd    = Color(0xFF020617)
-private val BlueAccent   = Color(0xFF3B82F6)
-private val VioletAccent = Color(0xFF8B5CF6)
-private val TextPrimary  = Color(0xFFF9FAFB)
-private val TextSecond   = Color(0xFF94A3B8)
-private val BorderColor  = Color(0xFF334155)
 enum class ControlMode { Mouse, Keyboard }
 @Composable
-fun MainScreen(client: InputClient, onDisconnect: () -> Unit) {
+fun MainScreen(
+    client: InputClient,
+    onDisconnect: () -> Unit,
+    darkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
+) {
+    // Issue #20.3: no bottom tab bar any more. Mouse is the default
+    // screen; switching to the keyboard is a button in the header
+    // (next to settings / disconnect), not a tab.
     var mode by remember { mutableStateOf(ControlMode.Mouse) }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(BgGradStart, BgGradEnd)
-                )
+    var showSettings by remember { mutableStateOf(false) }
+    var fullscreen by remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? Activity
+    // Issue #20.2: real fullscreen in touchpad mode — hide the status
+    // and navigation bars (immersive mode, swipe from the edge brings
+    // them back briefly). Restored when leaving fullscreen or when this
+    // screen goes away.
+    DisposableEffect(fullscreen) {
+        val window = activity?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (fullscreen) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            activity?.window?.let { w ->
+                WindowCompat.getInsetsController(w, w.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            showSettings -> SettingsScreen(
+                onBack = { showSettings = false },
+                darkMode = darkMode,
+                onDarkModeChange = onDarkModeChange
             )
-            .statusBarsPadding()
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-            AnimatedContent(
+            else -> AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
@@ -69,54 +73,21 @@ fun MainScreen(client: InputClient, onDisconnect: () -> Unit) {
                 label = "mode_switch"
             ) { targetMode ->
                 when (targetMode) {
-                    ControlMode.Mouse    -> TouchpadScreen(client = client, onDisconnect = onDisconnect)
-                    ControlMode.Keyboard -> TerminalKeyboardScreen(client = client, onDisconnect = onDisconnect)
-                }
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, BorderColor, RoundedCornerShape(30.dp)),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(
-                    ControlMode.Mouse    to stringResource(id = R.string.label_mouse),
-                    ControlMode.Keyboard to stringResource(id = R.string.label_keyboard)
-                ).forEach { (m, label) ->
-                    val selected = mode == m
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(6.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                if (selected) {
-                                    Brush.horizontalGradient(colors = listOf(BlueAccent, VioletAccent))
-                                } else {
-                                    Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.Transparent))
-                                }
-                            )
-                            .clickable { mode = m },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) TextPrimary else TextSecond,
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        )
-                    }
+                    ControlMode.Mouse -> TouchpadScreen(
+                        client = client,
+                        onDisconnect = onDisconnect,
+                        onSwitchToKeyboard = { mode = ControlMode.Keyboard },
+                        onOpenSettings = { showSettings = true },
+                        onFullscreenChange = { fullscreen = it },
+                        darkMode = darkMode
+                    )
+                    ControlMode.Keyboard -> TerminalKeyboardScreen(
+                        client = client,
+                        onDisconnect = onDisconnect,
+                        onSwitchToMouse = { mode = ControlMode.Mouse },
+                        onOpenSettings = { showSettings = true },
+                        darkMode = darkMode
+                    )
                 }
             }
         }
