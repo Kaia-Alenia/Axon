@@ -117,7 +117,11 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
             var currentLanguage by remember {
                 mutableStateOf(normalizeLanguageCode(prefs.getString("language", null)))
             }
-            AxonTheme {
+            // Issue #20: dark mode from Settings (axon_prefs, off by
+            // default). Held here so toggling it re-themes the whole
+            // app at once, including the control screens below.
+            var darkMode by remember { mutableStateOf(AxonPrefs.darkMode(this)) }
+            AxonTheme(darkTheme = darkMode) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -213,7 +217,9 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                         onDisconnect = {
                                             client.disconnect()
                                             currentScreen = AppScreen.Start
-                                        }
+                                        },
+                                        darkMode = darkMode,
+                                        onDarkModeChange = { darkMode = it }
                                     )
                                 }
                             }
