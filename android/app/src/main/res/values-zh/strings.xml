@@ -89,6 +89,8 @@
     <string name="settings_send_immediate_desc">每个字符会立即发送到电脑。</string>
     <string name="settings_send_on_enter">按回车发送</string>
     <string name="settings_send_on_enter_desc">输入完整内容后按回车一次性发送。</string>
+    <string name="settings_dark_mode">深色模式</string>
+    <string name="settings_dark_mode_hint">使用深色背景，而不是默认的浅色背景。</string>
     <string name="switch_to_keyboard">⌨ 键盘</string>
     <string name="switch_to_mouse">🖱 鼠标</string>
     <string name="more_action">更多</string>
