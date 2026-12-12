@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
@@ -52,20 +54,41 @@ private val BorderColor = Color(0xFF334155)
  * That needs a server-side command first.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    darkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     var speed by remember { mutableStateOf(AxonPrefs.mouseSpeed(context)) }
     var autoConnect by remember { mutableStateOf(AxonPrefs.autoConnect(context)) }
     var sendMode by remember { mutableStateOf(AxonPrefs.keyboardSendMode(context)) }
+    // Issue #20: dark mode. Light is the default; dark keeps the
+    // original navy look. The file-private BgGradStart/BgGradEnd/
+    // TextPrimary/TextSecond vals below are the dark palette; the
+    // locals resolve to the active one.
+    val bgStart = if (darkMode) BgGradStart else Color(0xFFFFFFFF)
+    val bgEnd = if (darkMode) BgGradEnd else Color(0xFFF1F5F9)
+    val textPrimary = if (darkMode) TextPrimary else Color(0xFF0F172A)
+    val textSecond = if (darkMode) TextSecond else Color(0xFF475569)
+    // Card backgrounds: faint white on dark, faint black on light.
+    val cardBg: (Float) -> Color = { alpha ->
+        if (darkMode) Color.White.copy(alpha = alpha)
+        else Color.Black.copy(alpha = alpha)
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(BgGradStart, BgGradEnd)
+                    colors = listOf(bgStart, bgEnd)
                 )
             )
+            // Issue #20: with edge-to-edge enabled the content used to
+            // draw under the status bar. Same fix as the other screens.
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
@@ -78,17 +101,17 @@ fun SettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(cardBg(0.06f))
                     .border(1.dp, BorderColor, RoundedCornerShape(14.dp))
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "‹", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(text = "‹", color = textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = stringResource(id = R.string.settings_title),
-                color = TextPrimary,
+                color = textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -97,7 +120,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         // Mouse speed (#24): 0.5x (slow) to 4.0x (fast), 0.1 steps.
         Text(
             text = stringResource(id = R.string.settings_mouse_speed),
-            color = TextPrimary,
+            color = textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
@@ -125,7 +148,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
         Text(
             text = stringResource(id = R.string.settings_mouse_speed_hint),
-            color = TextSecond,
+            color = textSecond,
             fontSize = 12.sp,
             lineHeight = 16.sp
         )
@@ -141,13 +164,13 @@ fun SettingsScreen(onBack: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(id = R.string.settings_auto_connect),
-                    color = TextPrimary,
+                    color = textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = stringResource(id = R.string.settings_auto_connect_hint),
-                    color = TextSecond,
+                    color = textSecond,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
@@ -164,10 +187,42 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Issue #20: dark mode. Light is the default; the toggle
+        // persists in axon_prefs and switches the whole app at once.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(id = R.string.settings_dark_mode),
+                    color = textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(id = R.string.settings_dark_mode_hint),
+                    color = textSecond,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(
+                checked = darkMode,
+                onCheckedChange = {
+                    AxonPrefs.setDarkMode(context, it)
+                    onDarkModeChange(it)
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         // Terminal keyboard send mode (#20.5).
         Text(
             text = stringResource(id = R.string.settings_keyboard_send_mode),
-            color = TextPrimary,
+            color = textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
@@ -180,6 +235,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 sendMode = AxonPrefs.SEND_IMMEDIATE
                 AxonPrefs.setKeyboardSendMode(context, AxonPrefs.SEND_IMMEDIATE)
             }
+       ,
+            darkMode = darkMode
         )
         Spacer(modifier = Modifier.height(8.dp))
         SendModeOption(
@@ -190,6 +247,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 sendMode = AxonPrefs.SEND_ON_ENTER
                 AxonPrefs.setKeyboardSendMode(context, AxonPrefs.SEND_ON_ENTER)
             }
+       ,
+            darkMode = darkMode
         )
     }
 }
@@ -199,15 +258,24 @@ private fun SendModeOption(
     selected: Boolean,
     title: String,
     description: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    darkMode: Boolean
 ) {
+    // Issue #20: same dark-mode palette as the parent screen.
+    val textPrimary = if (darkMode) TextPrimary else Color(0xFF0F172A)
+    val textSecond = if (darkMode) TextSecond else Color(0xFF475569)
+    // Card backgrounds: faint white on dark, faint black on light.
+    val cardBg: (Float) -> Color = { alpha ->
+        if (darkMode) Color.White.copy(alpha = alpha)
+        else Color.Black.copy(alpha = alpha)
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(
                 if (selected) BlueAccent.copy(alpha = 0.12f)
-                else Color.White.copy(alpha = 0.05f)
+                else cardBg(0.05f)
             )
             .border(
                 1.dp,
@@ -220,13 +288,13 @@ private fun SendModeOption(
         Column {
             Text(
                 text = title,
-                color = TextPrimary,
+                color = textPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = description,
-                color = TextSecond,
+                color = textSecond,
                 fontSize = 12.sp,
                 lineHeight = 16.sp
             )
