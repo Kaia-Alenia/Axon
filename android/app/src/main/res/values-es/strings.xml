@@ -89,6 +89,8 @@
     <string name="settings_send_immediate_desc">Cada carácter se envía al PC al momento.</string>
     <string name="settings_send_on_enter">Enviar con Enter</string>
     <string name="settings_send_on_enter_desc">Escribe todo el texto y envíalo completo con Enter.</string>
+    <string name="settings_dark_mode">Modo oscuro</string>
+    <string name="settings_dark_mode_hint">Usar un fondo oscuro en lugar del fondo claro predeterminado.</string>
     <string name="switch_to_keyboard">⌨ Teclado</string>
     <string name="switch_to_mouse">🖱 Mouse</string>
     <string name="more_action">Más</string>
